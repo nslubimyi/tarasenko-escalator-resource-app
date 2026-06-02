@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Интерактивная модель оценки остаточного ресурса металлоконструкции эскалатора</title>
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#121a31;
+    --panel2:#18223c;
+    --card:#10172a;
+    --text:#edf3ff;
+    --muted:#9fb0d1;
+    --line:#2c3a60;
+    --accent:#62b6ff;
+    --accent2:#8b5cf6;
+    --good:#23c55e;
+    --warn:#facc15;
+    --orange:#fb923c;
+    --bad:#ef4444;
+    --steel:#92a1b9;
+    --steel2:#56677f;
+    --white:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at 15% 0%,#1b2b57 0%,var(--bg) 42%,#070b15 100%);font-family:Arial, Helvetica, sans-serif;color:var(--text);min-height:100vh;overflow-x:hidden}
+  .app{max-width:1500px;margin:0 auto;padding:18px 18px 28px}
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:14px}
+  h1{font-size:28px;line-height:1.15;margin:0 0 6px;font-weight:800;letter-spacing:.2px}
+  .subtitle{color:var(--muted);font-size:14px;max-width:900px}
+  .badge{border:1px solid rgba(255,255,255,.14);background:linear-gradient(135deg,rgba(98,182,255,.18),rgba(139,92,246,.12));padding:10px 14px;border-radius:16px;font-size:13px;white-space:normal;line-height:1.45;text-align:right;box-shadow:0 10px 30px rgba(0,0,0,.22)}
+  .nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 16px}
+  .tab{background:rgba(255,255,255,.06);color:var(--muted);border:1px solid rgba(255,255,255,.1);padding:12px 10px;border-radius:14px;cursor:pointer;font-weight:700;font-size:14px;transition:.2s;text-align:center}
+  .tab.active{background:linear-gradient(135deg,rgba(98,182,255,.25),rgba(139,92,246,.20));color:var(--text);border-color:rgba(98,182,255,.55);box-shadow:0 0 0 1px rgba(98,182,255,.1) inset}
+  .layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px}
+  aside{background:rgba(18,26,49,.92);border:1px solid rgba(255,255,255,.10);border-radius:22px;padding:16px;box-shadow:0 18px 60px rgba(0,0,0,.28);position:sticky;top:12px;height:calc(100vh - 24px);overflow:auto}
+  main{min-height:720px}
+  .control-title{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:18px;font-weight:800;margin-bottom:12px}
+  .scenario{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}
+  button{font-family:inherit}
+  .scenario button,.actionbtn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--text);padding:9px 10px;border-radius:12px;cursor:pointer;font-size:12px;transition:.18s}
+  .scenario button:hover,.actionbtn:hover{border-color:rgba(98,182,255,.55);background:rgba(98,182,255,.12)}
+  .actionrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .slider{margin:15px 0 17px}
+  .slider label{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#dbe7ff;margin-bottom:8px}
+  .slider span.val{color:var(--accent);font-weight:800}
+  input[type="range"]{width:100%;accent-color:#62b6ff}
+  .range-labels{display:flex;justify-content:space-between;font-size:10px;color:#6f82a8;margin-top:2px}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+  .metric{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.095);padding:12px;border-radius:16px;min-height:75px}
+  .metric .m-title{font-size:11px;color:var(--muted);line-height:1.25;text-transform:uppercase;letter-spacing:.4px}
+  .metric .m-value{font-size:21px;font-weight:900;margin-top:7px;line-height:1}
+  .metric .m-note{font-size:11px;color:#7890bf;margin-top:6px}
+  .screen{display:none;animation:fade .25s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .grid2{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .card{background:rgba(16,23,42,.88);border:1px solid rgba(255,255,255,.10);border-radius:22px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.24);overflow:hidden;position:relative}
+  .card h2{margin:0 0 8px;font-size:22px}
+  .card h3{margin:0 0 10px;font-size:17px}
+  .muted{color:var(--muted);font-size:13px;line-height:1.45}
+  .formula{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:13px 14px;margin-top:12px;color:#e8f0ff;font-size:14px;line-height:1.45}
+  svg{max-width:100%;height:auto;display:block}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .legend .item{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+  .dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+  .tech-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;overflow:hidden;border-radius:16px}
+  .tech-table th,.tech-table td{border-bottom:1px solid rgba(255,255,255,.08);padding:9px 8px;text-align:left;vertical-align:top}
+  .tech-table th{color:#cfe0ff;background:rgba(255,255,255,.06);font-size:12px;text-transform:uppercase;letter-spacing:.35px}
+  .tech-table tr:last-child td{border-bottom:none}
+  .risk{font-weight:800;border-radius:999px;padding:5px 9px;display:inline-flex;align-items:center;justify-content:center;min-width:92px;font-size:12px}
+  .risk.good{background:rgba(35,197,94,.17);color:#86efac;border:1px solid rgba(35,197,94,.35)}
+  .risk.warn{background:rgba(250,204,21,.17);color:#fde68a;border:1px solid rgba(250,204,21,.38)}
+  .risk.orange{background:rgba(251,146,60,.17);color:#fdba74;border:1px solid rgba(251,146,60,.38)}
+  .risk.bad{background:rgba(239,68,68,.17);color:#fca5a5;border:1px solid rgba(239,68,68,.40)}
+  .small-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.095);padding:14px;border-radius:18px}
+  .small-card .num{font-size:26px;font-weight:900;margin:6px 0 2px}
+  .pill{display:inline-flex;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:5px 9px;font-size:12px;color:#cfe0ff;background:rgba(255,255,255,.055);margin:3px 4px 3px 0}
+  .screen-title{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+  .screen-title p{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.45;max-width:850px}
+  .mini-note{font-size:11px;color:#7589b2;margin-top:10px;line-height:1.35}
+  .pulseArrow{animation:pulse 1.2s infinite ease-in-out;transform-origin:center}
+  @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+  .movingDash{stroke-dasharray:9 12;animation:dash 1s linear infinite}
+  @keyframes dash{from{stroke-dashoffset:0}to{stroke-dashoffset:-42}}
+  .spin{transform-origin:620px 146px;animation:spin 2.2s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .danger-glow{filter:drop-shadow(0 0 10px rgba(239,68,68,.55))}
+  .step-list{display:grid;gap:10px;margin-top:12px}
+  .step{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:flex-start;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);padding:10px;border-radius:14px}
+  .step .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(98,182,255,.15);border:1px solid rgba(98,182,255,.35);font-weight:900;color:#bde2ff}
+  .step b{display:block;margin-bottom:3px}
+  .step span{color:var(--muted);font-size:12px;line-height:1.35}
+  .footer-note{margin-top:16px;background:rgba(98,182,255,.08);border:1px dashed rgba(98,182,255,.35);padding:12px 14px;border-radius:16px;color:#cfe0ff;font-size:13px;line-height:1.45}
+  .printOnly{display:none}
+  @media (max-width:1050px){.layout{grid-template-columns:1fr} aside{position:static;height:auto}.grid2{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.nav{grid-template-columns:1fr 1fr}header{flex-direction:column}.badge{text-align:left}}
+  @media print{body{background:#fff;color:#000}.app{max-width:none}.nav,aside,.actionrow{display:none}.layout{display:block}.screen{display:block;page-break-after:always}.card{box-shadow:none;border-color:#aaa;background:#fff}.muted,.mini-note{color:#333}.printOnly{display:block}}
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <header>
+    <div>
+      <h1>Интерактивная модель оценки остаточного ресурса металлоконструкции эскалатора</h1>
+      <div class="subtitle">Расчетно-диагностический модуль ВКР Тарасенко И.М.: расчетная схема, визуализация НДС, накопление поврежденности и диагностическая карта опасных зон.</div>
+    </div>
+    <div class="badge"><b>Авторы:</b><br>Магистрант - Тарасенко И.М.<br>Группа МТС-241<br>Науч. рук. - доц. Любимый Н.С.</div>
+  </header>
+
+  <div class="nav" role="tablist">
+    <button class="tab active" data-screen="scheme">1. Расчетная схема</button>
+    <button class="tab" data-screen="nds">2. НДС и опасные зоны</button>
+    <button class="tab" data-screen="resource">3. Остаточный ресурс</button>
+    <button class="tab" data-screen="diagnostics">4. Диагностика</button>
+  </div>
+
+  <div class="layout">
+    <aside>
+      <div class="control-title">Параметры модели <span style="font-size:12px;color:var(--muted);font-weight:500">расчет</span></div>
+      <div class="scenario">
+        <button onclick="setScenario('base')">Базовый режим</button>
+        <button onclick="setScenario('traffic')">Рост нагрузки</button>
+        <button onclick="setScenario('corrosion')">Коррозия</button>
+        <button onclick="setScenario('repair')">После ремонта</button>
+      </div>
+
+      <div class="slider"><label>Скорость движения, м/с <span class="val" id="vVal"></span></label><input id="v" type="range" min="0.50" max="0.90" step="0.01" value="0.75"><div class="range-labels"><span>0,50</span><span>0,90</span></div></div>
+      <div class="slider"><label>Пассажирская нагрузка, кН/м <span class="val" id="qVal"></span></label><input id="q" type="range" min="1.5" max="5.5" step="0.1" value="3.5"><div class="range-labels"><span>низкая</span><span>пиковая</span></div></div>
+      <div class="slider"><label>Коэффициент динамичности <span class="val" id="kdVal"></span></label><input id="kd" type="range" min="1.00" max="1.60" step="0.01" value="1.20"><div class="range-labels"><span>1,00</span><span>1,60</span></div></div>
+      <div class="slider"><label>Коррозионная потеря сечения, % <span class="val" id="corVal"></span></label><input id="cor" type="range" min="0" max="20" step="0.5" value="8"><div class="range-labels"><span>0</span><span>20</span></div></div>
+      <div class="slider"><label>Коэффициент концентрации K<sub>t</sub> <span class="val" id="ktVal"></span></label><input id="kt" type="range" min="1.00" max="2.50" step="0.05" value="1.80"><div class="range-labels"><span>1,0</span><span>2,5</span></div></div>
+      <div class="slider"><label>Срок эксплуатации, лет <span class="val" id="yearsVal"></span></label><input id="years" type="range" min="0" max="40" step="1" value="20"><div class="range-labels"><span>0</span><span>40</span></div></div>
+
+      <div class="metrics">
+        <div class="metric"><div class="m-title">σэкв.max</div><div class="m-value" id="sigmaMetric">—</div><div class="m-note">наиболее опасная зона</div></div>
+        <div class="metric"><div class="m-title">Запас n</div><div class="m-value" id="nMetric">—</div><div class="m-note">по σ<sub>T</sub>=245 МПа</div></div>
+        <div class="metric"><div class="m-title">Dcor</div><div class="m-value" id="dMetric">—</div><div class="m-note">накопленная поврежденность</div></div>
+        <div class="metric"><div class="m-title">Tост</div><div class="m-value" id="tMetric">—</div><div class="m-note">расчетный остаточный ресурс</div></div>
+      </div>
+      <div class="actionrow">
+        <button class="actionbtn" onclick="toggleDemo()" id="demoBtn">▶ Демонстрация</button>
+        <button class="actionbtn" onclick="window.print()">Печать / PDF</button>
+      </div>
+    </aside>
+
+    <main>
+      <section class="screen active" id="screen-scheme">
+        <div class="screen-title">
+          <div><h2>Экран 1. Расчетная схема эскалатора</h2><p>Показывает, как постоянные, эксплуатационные, динамические и циклические нагрузки формируют расчетный режим металлоконструкции.</p></div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <h3>Схема нагрузок и опорных реакций</h3>
+            <svg viewBox="0 0 860 460" aria-label="Расчетная схема эскалатора">
+              <defs>
+                <linearGradient id="railGrad" x1="0" x2="1"><stop offset="0%" stop-color="#8ea0b8"/><stop offset="100%" stop-color="#c6d4e8"/></linearGradient>
+                <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#ef4444"/></marker>
+                <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#62b6ff"/></marker>
+                <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#23c55e"/></marker>
+                <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#fb923c"/></marker>
+              </defs>
+              <rect x="0" y="0" width="860" height="460" rx="24" fill="#0b1328"/>
+              <rect x="50" y="368" width="180" height="38" rx="6" fill="#2b374e"/><rect x="625" y="126" width="190" height="38" rx="6" fill="#2b374e"/>
+              <text x="78" y="392" fill="#b9c7dd" font-size="14">нижняя опора</text><text x="665" y="150" fill="#b9c7dd" font-size="14">верхняя опора</text>
+              <g id="escalatorFrame">
+                <line x1="120" y1="350" x2="680" y2="125" stroke="url(#railGrad)" stroke-width="15" stroke-linecap="round"/>
+                <line x1="120" y1="382" x2="680" y2="157" stroke="#56677f" stroke-width="15" stroke-linecap="round"/>
+                <line x1="135" y1="354" x2="135" y2="378" stroke="#9fb0d1" stroke-width="5"/>
+                <line x1="675" y1="128" x2="675" y2="154" stroke="#9fb0d1" stroke-width="5"/>
+                <g stroke="#56677f" stroke-width="5" stroke-linecap="round">
+                  <line x1="180" y1="330" x2="220" y2="342"/><line x1="220" y1="314" x2="260" y2="326"/>
+                  <line x1="260" y1="298" x2="305" y2="310"/><line x1="305" y1="280" x2="350" y2="292"/>
+                  <line x1="350" y1="262" x2="395" y2="274"/><line x1="395" y1="244" x2="440" y2="256"/>
+                  <line x1="440" y1="226" x2="485" y2="238"/><line x1="485" y1="208" x2="530" y2="220"/>
+                  <line x1="530" y1="190" x2="575" y2="202"/><line x1="575" y1="172" x2="620" y2="184"/>
+                </g>
+                <line x1="145" y1="348" x2="665" y2="140" stroke="#62b6ff" stroke-width="3" opacity=".65" class="movingDash"/>
+                <circle cx="620" cy="146" r="22" fill="#1c263d" stroke="#d9e6f7" stroke-width="3"/><g class="spin"><line x1="620" y1="124" x2="620" y2="168" stroke="#fb923c" stroke-width="4"/><line x1="598" y1="146" x2="642" y2="146" stroke="#fb923c" stroke-width="4"/></g>
+                <circle cx="170" cy="365" r="18" fill="#1c263d" stroke="#d9e6f7" stroke-width="3"/>
+              </g>
+              <g id="passengerArrows" class="pulseArrow" stroke="#ef4444" stroke-width="4" marker-end="url(#arrowRed)"></g>
+              <g id="equipmentArrows" stroke="#fb923c" stroke-width="4" marker-end="url(#arrowOrange)">
+                <line x1="650" y1="80" x2="650" y2="124"/><line x1="185" y1="300" x2="185" y2="348"/>
+              </g>
+              <g stroke="#62b6ff" stroke-width="4" marker-end="url(#arrowBlue)" opacity=".85">
+                <line x1="230" y1="308" x2="230" y2="350"/><line x1="420" y1="232" x2="420" y2="274"/><line x1="570" y1="172" x2="570" y2="210"/>
+              </g>
+              <g stroke="#23c55e" stroke-width="5" marker-end="url(#arrowGreen)">
+                <line x1="140" y1="430" x2="140" y2="390"/><line x1="715" y1="205" x2="715" y2="166"/>
+              </g>
+              <g fill="#e8f0ff" font-size="15" font-weight="700">
+                <text x="36" y="42">Q = Gмк + Gоб + Qпас + Qдин</text>
+                <text x="610" y="70">Gоб</text><text x="198" y="300">Gоб</text>
+                <text x="245" y="300">Gмк</text><text x="572" y="164">Gмк</text>
+                <text x="105" y="438">R1</text><text x="728" y="214">R2</text>
+                <text x="360" y="82" id="qLabel">qпас = 3,5 кН/м</text>
+              </g>
+              <g transform="translate(40,70)">
+                <rect x="0" y="0" width="250" height="90" rx="14" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.12)"/>
+                <text x="14" y="27" fill="#cfe0ff" font-size="13">Расчетные параметры цикла</text>
+                <text x="14" y="54" fill="#fff" font-size="18" font-weight="800" id="cycleLabel">tц = 0,180 с</text>
+                <text x="14" y="76" fill="#9fb0d1" font-size="13" id="cyclesHourLabel">Nчас = 20 000 циклов</text>
+              </g>
+            </svg>
+            <div class="legend">
+              <span class="item"><span class="dot" style="background:var(--bad)"></span>пассажирская нагрузка</span>
+              <span class="item"><span class="dot" style="background:var(--orange)"></span>оборудование</span>
+              <span class="item"><span class="dot" style="background:var(--accent)"></span>собственный вес</span>
+              <span class="item"><span class="dot" style="background:var(--good)"></span>реакции опор</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Что визуализирует экран</h3>
+            <div class="formula"><b>Идея:</b> металлоконструкция представлена как пространственная ферменно-балочная система. Основные нагрузки: собственный вес, оборудование, пассажиры и динамическая составляющая от цепей и звездочек.</div>
+            <div class="grid3" style="grid-template-columns:1fr; margin-top:12px">
+              <div class="small-card"><div class="muted">Период одного цикла</div><div class="num" id="cycleCard">0,180 с</div><div class="muted">tц = p / v, где p = 0,135 м</div></div>
+              <div class="small-card"><div class="muted">Циклов в год</div><div class="num" id="yearCard">4,00·10⁷</div><div class="muted">8 часов/сутки, 250 дней/год</div></div>
+              <div class="small-card"><div class="muted">Динамическая составляющая</div><div class="num" id="dynCard">1,20</div><div class="muted">учитывает вибрации, пуск, цепи, звездочки</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-nds">
+        <div class="screen-title"><div><h2>Экран 2. Напряженно-деформированное состояние</h2><p>Цветовая карта показывает изменение уровня эквивалентных напряжений по зонам. При росте нагрузки, динамичности, коррозии и Kt опасные зоны окрашиваются интенсивнее.</p></div></div>
+        <div class="grid2">
+          <div class="card">
+            <h3>Карта зон напряжений</h3>
+            <svg id="stressSvg" viewBox="0 0 920 470">
+              <defs>
+                <marker id="smallArrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ef4444"/></marker>
+              </defs>
+              <rect x="0" y="0" width="920" height="470" rx="24" fill="#0b1328"/>
+              <rect x="70" y="360" width="150" height="32" rx="5" fill="#2b374e"/><rect x="695" y="112" width="150" height="32" rx="5" fill="#2b374e"/>
+              <g stroke="#26354f" stroke-width="22" stroke-linecap="round"><line x1="135" y1="350" x2="730" y2="115"/><line x1="135" y1="386" x2="730" y2="151"/></g>
+              <g id="zoneLines" stroke-linecap="round"></g>
+              <g stroke="#8798b2" stroke-width="4" opacity=".75">
+                <line x1="180" y1="338" x2="220" y2="360"/><line x1="240" y1="314" x2="280" y2="336"/><line x1="300" y1="290" x2="340" y2="312"/><line x1="360" y1="267" x2="400" y2="288"/><line x1="420" y1="243" x2="460" y2="264"/><line x1="480" y1="219" x2="520" y2="240"/><line x1="540" y1="195" x2="580" y2="216"/><line x1="600" y1="172" x2="640" y2="192"/></g>
+              <g id="zoneLabels"></g>
+              <g stroke="#ef4444" stroke-width="3" marker-end="url(#smallArrow)" opacity=".75"><line x1="420" y1="72" x2="440" y2="218"/><line x1="240" y1="110" x2="240" y2="300"/><line x1="650" y1="45" x2="650" y2="150"/></g>
+              <text x="38" y="42" fill="#e8f0ff" font-size="15" font-weight="800">Цветовая карта: σэкв / [σ]</text>
+              <g transform="translate(610,380)">
+                <rect x="0" y="0" width="270" height="54" rx="12" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)"/>
+                <text x="14" y="22" fill="#cfe0ff" font-size="12">Максимум по модели</text>
+                <text x="14" y="45" fill="#fff" font-size="20" font-weight="900" id="svgSigmaMax">—</text>
+              </g>
+            </svg>
+            <div class="legend"><span class="item"><span class="dot" style="background:#23c55e"></span>норма</span><span class="item"><span class="dot" style="background:#facc15"></span>повышенное внимание</span><span class="item"><span class="dot" style="background:#fb923c"></span>минимальный запас</span><span class="item"><span class="dot" style="background:#ef4444"></span>опасная зона</span></div>
+          </div>
+          <div class="card">
+            <h3>График напряжений по зонам</h3>
+            <svg id="barSvg" viewBox="0 0 520 380"></svg>
+            <div class="formula">Условие прочности: <b>σэкв.max ≤ [σ]</b>. В приложении [σ] принято 163,3 МПа, а коэффициент запаса определяется относительно σ<sub>T</sub>=245 МПа.</div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3>Расчетные случаи, заложенные в визуализацию</h3>
+          <table class="tech-table" id="caseTable"></table>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-resource">
+        <div class="screen-title"><div><h2>Экран 3. Накопленная поврежденность и остаточный ресурс</h2><p>График показывает изменение поврежденности D во времени по линейной гипотезе Пальмгрена–Майнера. Линия D = 1 соответствует условному предельному состоянию.</p></div></div>
+        <div class="grid2">
+          <div class="card">
+            <h3>График D(t)</h3>
+            <svg id="damageSvg" viewBox="0 0 850 470"></svg>
+          </div>
+          <div class="card">
+            <h3>Итог расчета ресурса</h3>
+            <div class="grid3" style="grid-template-columns:1fr;">
+              <div class="small-card"><div class="muted">Накопленная поврежденность</div><div class="num" id="dBig">0,469</div><div class="muted">предельное состояние при D = 1</div></div>
+              <div class="small-card"><div class="muted">Остаточная доля ресурса</div><div class="num" id="etaBig">0,531</div><div class="muted">ηост = 1 − Dcor</div></div>
+              <div class="small-card"><div class="muted">Остаточный ресурс</div><div class="num" id="tBig">26,55 лет</div><div class="muted">при сохранении режима эксплуатации</div></div>
+            </div>
+            <div class="formula">Базовая проверка ВКР: за 20 лет эксплуатации Nэксп = 8,0·10⁸ циклов, Nпр = 2,0·10⁹ циклов, D = 0,400, K<sub>D</sub>=1,172, Dcor = 0,469.</div>
+          </div>
+        </div>
+        <div class="grid3" style="margin-top:16px">
+          <div class="card"><h3>Нормальная эксплуатация</h3><p class="muted">D &lt; 0,5. Конструкция сохраняет работоспособность, контроль выполняется по регламенту.</p></div>
+          <div class="card"><h3>Повышенный контроль</h3><p class="muted">0,5 ≤ D &lt; 0,8. Нужны сокращенные интервалы осмотров и контроль наиболее нагруженных зон.</p></div>
+          <div class="card"><h3>Предельное состояние</h3><p class="muted">D ≥ 1. Требуется вывод из эксплуатации, ремонт, усиление или замена элементов.</p></div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-diagnostics">
+        <div class="screen-title"><div><h2>Экран 4. Диагностическая карта и научная новизна</h2><p>Здесь расчетные результаты переводятся в инженерные рекомендации: какие зоны контролировать в первую очередь и каким способом.</p></div></div>
+        <div class="grid2">
+          <div class="card">
+            <h3>Приоритетные зоны контроля</h3>
+            <table class="tech-table" id="diagTable"></table>
+          </div>
+          <div class="card">
+            <h3>Расчетно-диагностический алгоритм</h3>
+            <div class="step-list">
+              <div class="step"><div class="n">1</div><div><b>Расчет НДС</b><span>определяются перемещения, эквивалентные напряжения и коэффициенты запаса.</span></div></div>
+              <div class="step"><div class="n">2</div><div><b>Выявление опасных зон</b><span>опоры, привод, натяжное устройство, сопряжения, сварные соединения, раскосы.</span></div></div>
+              <div class="step"><div class="n">3</div><div><b>Учет коррозии и Kt</b><span>снижение сечения и локальная концентрация повышают расчетный уровень напряжений.</span></div></div>
+              <div class="step"><div class="n">4</div><div><b>Расчет D и Tост</b><span>по накопленной поврежденности определяется остаточная доля ресурса.</span></div></div>
+              <div class="step"><div class="n">5</div><div><b>Регламент контроля</b><span>для каждой зоны формируются рекомендации по диагностике и периодичности.</span></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (x, d=2) => Number(x).toLocaleString('ru-RU', {minimumFractionDigits:d, maximumFractionDigits:d});
+const sci = x => {
+  if(x === 0) return '0';
+  const exp = Math.floor(Math.log10(Math.abs(x)));
+  const mant = x / Math.pow(10, exp);
+  return `${fmt(mant,2)}·10${sup(exp)}`;
+};
+const sup = n => String(n).replace('-', '⁻').replace(/0/g,'⁰').replace(/1/g,'¹').replace(/2/g,'²').replace(/3/g,'³').replace(/4/g,'⁴').replace(/5/g,'⁵').replace(/6/g,'⁶').replace(/7/g,'⁷').replace(/8/g,'⁸').replace(/9/g,'⁹');
+
+const inputs = ['v','q','kd','cor','kt','years'];
+const baseCases = [
+  ['1', 'Собственный вес металлоконструкции', 42.6],
+  ['2', 'Собственный вес + оборудование', 68.3],
+  ['3', 'Собственный вес + оборудование + пассажирская нагрузка', 118.5],
+  ['4', 'Эксплуатационный режим с учетом динамичности', 142.4],
+  ['5', 'Эксплуатационный режим с учетом локального снижения сечения', 158.7]
+];
+const zones = [
+  {key:'Z1', name:'Нижняя опора и натяжное устройство', short:'Нижняя опора', base:142.4, x1:135,y1:350,x2:245,y2:305, cx:160, cy:330, influence:.75, rec:'измерение коррозионного износа, контроль болтов и опорных плит'},
+  {key:'Z2', name:'Верхняя опора и зона привода', short:'Привод', base:136.2, x1:615,y1:160,x2:730,y2:115, cx:675, cy:125, influence:.80, rec:'контроль вибраций, крепления привода и сварных соединений'},
+  {key:'Z3', name:'Сопряжение наклонной и горизонтальной частей', short:'Сопряжение', base:158.7, x1:510,y1:202,x2:620,y2:159, cx:560, cy:168, influence:1.00, rec:'УЗК/капиллярный контроль сварных швов и геометрии узла'},
+  {key:'Z4', name:'Узлы крепления раскосов', short:'Раскосы', base:121.5, x1:300,y1:285,x2:510,y2:202, cx:395, cy:238, influence:.90, rec:'визуальный и капиллярный контроль узлов крепления раскосов'},
+  {key:'Z5', name:'Средняя часть продольных балок', short:'Балки', base:97.8, x1:245,y1:305,x2:510,y2:202, cx:350, cy:270, influence:.45, rec:'контроль прогибов, коррозии и состояния защитного покрытия'}
+];
+
+let demoTimer = null;
+let demoPhase = 0;
+
+function getP(){
+  return {
+    v:+$('v').value, q:+$('q').value, kd:+$('kd').value, cor:+$('cor').value, kt:+$('kt').value, years:+$('years').value,
+    pitch:0.135, hours:8, days:250, Npr:2e9, sigmaAllow:163.3, sigmaT:245
+  };
+}
+function factors(p){
+  const load = 0.18 + 0.34*(p.q/3.5) + 0.30*(p.kd/1.2) + 0.18*(p.v/0.75);
+  const corrosion = Math.max(0.75, (1/(1-p.cor/100))/(1/(1-0.08)));
+  const ktGlobal = 1 + 0.09*(p.kt-1.8);
+  return {load, corrosion, ktGlobal};
+}
+function zoneStresses(p){
+  const f = factors(p);
+  return zones.map(z => {
+    const ktLocal = 1 + z.influence*0.18*(p.kt-1.8);
+    const stress = z.base * f.load * f.corrosion * ktLocal;
+    return {...z, stress, ratio:stress/p.sigmaAllow, n:p.sigmaT/stress};
+  });
+}
+function calculations(){
+  const p = getP();
+  const z = zoneStresses(p);
+  const maxZ = z.reduce((a,b)=> b.stress>a.stress?b:a, z[0]);
+  const tcycle = p.pitch/p.v;
+  const cyclesHour = 3600/tcycle;
+  const Nyear = cyclesHour*p.hours*p.days;
+  const Nexp = Nyear*p.years;
+  const D = Nexp/p.Npr;
+  const kdDamage = 1 + 0.0215*p.cor;
+  const stressFactor = Math.pow(Math.max(0.65, maxZ.stress/158.7), 1.1);
+  const ktDamage = 1 + 0.05*(p.kt-1.8);
+  const Dcor = Math.min(2.5, D*kdDamage*stressFactor*ktDamage);
+  const eta = Math.max(0, 1-Dcor);
+  const Nost = eta*p.Npr;
+  const Tost = Nyear > 0 ? Nost/Nyear : 0;
+  const ampNom = Math.max(0, (maxZ.stress - 118.5) / 2);
+  const ampCalc = ampNom*p.kt;
+  return {p,z,maxZ,tcycle,cyclesHour,Nyear,Nexp,D,kdDamage,Dcor,eta,Nost,Tost,ampNom,ampCalc};
+}
+function colorForRatio(r){
+  if(r < .65) return '#23c55e';
+  if(r < .90) return '#facc15';
+  if(r < 1.00) return '#fb923c';
+  return '#ef4444';
+}
+function riskClass(r){
+  if(r < .65) return ['Низкий','good'];
+  if(r < .90) return ['Средний','warn'];
+  if(r < 1.00) return ['Повышенный','orange'];
+  return ['Высокий','bad'];
+}
+function riskPeriod(r){
+  if(r < .65) return '1 раз в 12 мес.';
+  if(r < .90) return '1 раз в 6–12 мес.';
+  if(r < 1.00) return '1 раз в 3–6 мес.';
+  return 'внеочередное обследование';
+}
+function updateValues(){
+  const c = calculations(); const p = c.p;
+  $('vVal').textContent = fmt(p.v,2);
+  $('qVal').textContent = fmt(p.q,1);
+  $('kdVal').textContent = fmt(p.kd,2);
+  $('corVal').textContent = fmt(p.cor,1);
+  $('ktVal').textContent = fmt(p.kt,2);
+  $('yearsVal').textContent = fmt(p.years,0);
+  $('sigmaMetric').textContent = fmt(c.maxZ.stress,1)+' МПа';
+  $('nMetric').textContent = fmt(c.maxZ.n,2);
+  $('dMetric').textContent = fmt(c.Dcor,3);
+  $('tMetric').textContent = fmt(c.Tost,1)+' лет';
+  $('qLabel').textContent = `qпас = ${fmt(p.q,1)} кН/м`;
+  $('cycleLabel').textContent = `tц = ${fmt(c.tcycle,3)} с`;
+  $('cyclesHourLabel').textContent = `Nчас = ${Math.round(c.cyclesHour).toLocaleString('ru-RU')} циклов`;
+  $('cycleCard').textContent = fmt(c.tcycle,3)+' с';
+  $('yearCard').textContent = sci(c.Nyear);
+  $('dynCard').textContent = fmt(p.kd,2);
+  $('svgSigmaMax').textContent = `${fmt(c.maxZ.stress,1)} МПа — ${c.maxZ.short}`;
+  $('dBig').textContent = fmt(c.Dcor,3);
+  $('etaBig').textContent = fmt(c.eta,3);
+  $('tBig').textContent = fmt(c.Tost,2)+' лет';
+  drawPassengerArrows(p);
+  drawStressMap(c);
+  drawBarChart(c);
+  drawCaseTable(c);
+  drawDamageChart(c);
+  drawDiagTable(c);
+}
+function drawPassengerArrows(p){
+  const g = $('passengerArrows');
+  const n = 8; let html = '';
+  const scale = 26 + (p.q-1.5)/(5.5-1.5)*42;
+  for(let i=0;i<n;i++){
+    const t=i/(n-1); const x=175 + t*430; const y=265 - t*172;
+    html += `<line x1="${x}" y1="${y-scale}" x2="${x}" y2="${y}"/>`;
+  }
+  g.innerHTML = html;
+}
+function drawStressMap(c){
+  const lines = $('zoneLines'); const labels = $('zoneLabels');
+  let lh='', th='';
+  c.z.forEach(z=>{
+    const col = colorForRatio(z.ratio); const width = 19 + Math.min(15, z.ratio*12);
+    const glow = z.ratio >= .95 ? ' class="danger-glow"' : '';
+    lh += `<line x1="${z.x1}" y1="${z.y1}" x2="${z.x2}" y2="${z.y2}" stroke="${col}" stroke-width="${width}" opacity=".92"${glow}/>`;
+    th += `<g><rect x="${z.cx-42}" y="${z.cy-33}" width="112" height="34" rx="10" fill="rgba(0,0,0,.45)" stroke="${col}"/><text x="${z.cx-35}" y="${z.cy-13}" fill="#fff" font-size="12" font-weight="800">${z.short}</text><text x="${z.cx-35}" y="${z.cy+2}" fill="#dbe7ff" font-size="11">${fmt(z.stress,1)} МПа</text></g>`;
+  });
+  lines.innerHTML = lh; labels.innerHTML = th;
+}
+function drawBarChart(c){
+  const svg = $('barSvg');
+  const W=520,H=380, ml=80, mr=20, mt=35, mb=80;
+  const maxVal = Math.max(190, ...c.z.map(z=>z.stress))*1.05;
+  const chartW=W-ml-mr, chartH=H-mt-mb;
+  let html = `<rect x="0" y="0" width="${W}" height="${H}" rx="20" fill="#0b1328"/>`;
+  for(let tick=0; tick<=4; tick++){
+    const val = tick*50; const y = mt + chartH - val/maxVal*chartH;
+    html += `<line x1="${ml}" y1="${y}" x2="${W-mr}" y2="${y}" stroke="rgba(255,255,255,.08)"/><text x="${ml-10}" y="${y+4}" fill="#9fb0d1" font-size="11" text-anchor="end">${val}</text>`;
+  }
+  const yAllow = mt + chartH - c.p.sigmaAllow/maxVal*chartH;
+  html += `<line x1="${ml}" y1="${yAllow}" x2="${W-mr}" y2="${yAllow}" stroke="#facc15" stroke-width="2" stroke-dasharray="8 6"/><text x="${W-mr-4}" y="${yAllow-6}" fill="#fde68a" font-size="11" text-anchor="end">[σ] = ${fmt(c.p.sigmaAllow,1)} МПа</text>`;
+  const gap=14, bw=(chartW-gap*(c.z.length-1))/c.z.length;
+  c.z.forEach((z,i)=>{
+    const x=ml+i*(bw+gap); const bh=z.stress/maxVal*chartH; const y=mt+chartH-bh; const col=colorForRatio(z.ratio);
+    html += `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="8" fill="${col}" opacity=".9"/><text x="${x+bw/2}" y="${y-8}" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">${fmt(z.stress,0)}</text><text transform="translate(${x+bw/2},${H-50}) rotate(-35)" fill="#c9d7ee" font-size="11" text-anchor="end">${z.short}</text>`;
+  });
+  html += `<text x="${ml}" y="22" fill="#e8f0ff" font-size="13" font-weight="800">σэкв, МПа</text>`;
+  svg.innerHTML = html;
+}
+function drawCaseTable(c){
+  let html='<tr><th>Случай</th><th>Состав нагрузки</th><th>σэкв.max, МПа</th><th>[σ], МПа</th><th>Оценка</th></tr>';
+  const factor = c.maxZ.stress/158.7;
+  baseCases.forEach(row=>{
+    const val = row[2]*factor;
+    const r = val/c.p.sigmaAllow;
+    const [txt,cls]=riskClass(r);
+    html += `<tr><td>${row[0]}</td><td>${row[1]}</td><td><b>${fmt(val,1)}</b></td><td>${fmt(c.p.sigmaAllow,1)}</td><td><span class="risk ${cls}">${r<=1?'выполняется':'превышение'}</span></td></tr>`;
+  });
+  $('caseTable').innerHTML=html;
+}
+function drawDamageChart(c){
+  const svg = $('damageSvg');
+  const W=850,H=470, ml=70,mr=30,mt=38,mb=62; const chartW=W-ml-mr,chartH=H-mt-mb;
+  const maxYear=55; const maxD=1.2;
+  function xy(year,D){return [ml+year/maxYear*chartW, mt+chartH-Math.min(maxD,D)/maxD*chartH];}
+  let html=`<rect x="0" y="0" width="${W}" height="${H}" rx="24" fill="#0b1328"/>`;
+  for(let i=0;i<=5;i++){const y=mt+chartH-i/5*chartH; const val=i/5*maxD; html+=`<line x1="${ml}" y1="${y}" x2="${W-mr}" y2="${y}" stroke="rgba(255,255,255,.08)"/><text x="${ml-12}" y="${y+4}" fill="#9fb0d1" font-size="12" text-anchor="end">${fmt(val,1)}</text>`;}
+  for(let i=0;i<=5;i++){const x=ml+i/5*chartW; const val=i/5*maxYear; html+=`<line x1="${x}" y1="${mt}" x2="${x}" y2="${mt+chartH}" stroke="rgba(255,255,255,.05)"/><text x="${x}" y="${H-32}" fill="#9fb0d1" font-size="12" text-anchor="middle">${fmt(val,0)}</text>`;}
+  const yLimit=xy(0,1)[1];
+  html+=`<line x1="${ml}" y1="${yLimit}" x2="${W-mr}" y2="${yLimit}" stroke="#ef4444" stroke-width="2" stroke-dasharray="8 6"/><text x="${W-mr-5}" y="${yLimit-8}" fill="#fca5a5" font-size="12" text-anchor="end">D = 1</text>`;
+  const currentSlope = c.years>0 ? c.Dcor/c.years : (c.Nyear/c.p.Npr)*(1+0.0215*c.p.cor);
+  const noCorSlope = (c.Nyear/c.p.Npr)*Math.pow(Math.max(0.65,c.maxZ.stress/158.7),1.1);
+  const highCorSlope = (c.Nyear/c.p.Npr)*(1+0.0215*15)*Math.pow(Math.max(0.65,c.maxZ.stress/158.7),1.1);
+  const series = [
+    {name:'без коррозии', slope:noCorSlope, col:'#62b6ff'},
+    {name:'текущий режим', slope:currentSlope, col:'#facc15'},
+    {name:'коррозия 15%', slope:highCorSlope, col:'#ef4444'}
+  ];
+  series.forEach(s=>{
+    let pts='';
+    for(let yr=0; yr<=maxYear; yr+=1){const [x,y]=xy(yr,yr*s.slope); pts+=`${x},${y} `;}
+    html+=`<polyline points="${pts}" fill="none" stroke="${s.col}" stroke-width="4" stroke-linecap="round"/>`;
+  });
+  const [cx,cy]=xy(c.p.years,c.Dcor);
+  html+=`<line x1="${cx}" y1="${mt}" x2="${cx}" y2="${mt+chartH}" stroke="rgba(255,255,255,.28)" stroke-dasharray="4 7"/><circle cx="${cx}" cy="${cy}" r="8" fill="#fff" stroke="#facc15" stroke-width="4"/><rect x="${cx+12}" y="${cy-42}" width="205" height="58" rx="12" fill="rgba(0,0,0,.55)" stroke="rgba(250,204,21,.6)"/><text x="${cx+25}" y="${cy-20}" fill="#fff" font-size="13" font-weight="800">${fmt(c.p.years,0)} лет: Dcor=${fmt(c.Dcor,3)}</text><text x="${cx+25}" y="${cy+2}" fill="#cfe0ff" font-size="12">Tост=${fmt(c.Tost,2)} лет</text>`;
+  html+=`<text x="${ml}" y="24" fill="#e8f0ff" font-size="14" font-weight="800">Накопленная поврежденность D</text><text x="${W/2}" y="${H-8}" fill="#9fb0d1" font-size="12" text-anchor="middle">Срок эксплуатации, лет</text>`;
+  series.forEach((s,i)=>{html+=`<circle cx="${ml+10+i*170}" cy="${H-26}" r="5" fill="${s.col}"/><text x="${ml+22+i*170}" y="${H-22}" fill="#cfe0ff" font-size="12">${s.name}</text>`;});
+  svg.innerHTML=html;
+}
+function drawDiagTable(c){
+  const sorted = [...c.z].sort((a,b)=>b.ratio-a.ratio);
+  let html='<tr><th>Зона</th><th>Риск</th><th>Рекомендуемый контроль</th><th>Периодичность</th></tr>';
+  sorted.forEach(z=>{
+    const corrPenalty = 1 + c.p.cor*0.006;
+    const riskRatio = z.ratio*corrPenalty + Math.max(0,c.Dcor-0.5)*0.15;
+    const [txt,cls] = riskClass(riskRatio);
+    html+=`<tr><td><b>${z.name}</b><br><span class="muted">σ≈${fmt(z.stress,1)} МПа, n≈${fmt(z.n,2)}</span></td><td><span class="risk ${cls}">${txt}</span></td><td>${z.rec}</td><td>${riskPeriod(riskRatio)}</td></tr>`;
+  });
+  $('diagTable').innerHTML=html;
+}
+function setScenario(s){
+  const vals = {
+    base:{v:.75,q:3.5,kd:1.2,cor:8,kt:1.8,years:20},
+    traffic:{v:.80,q:5.0,kd:1.35,cor:8,kt:1.8,years:20},
+    corrosion:{v:.75,q:3.7,kd:1.25,cor:15,kt:2.10,years:25},
+    repair:{v:.75,q:3.3,kd:1.15,cor:2,kt:1.35,years:20}
+  }[s];
+  Object.entries(vals).forEach(([k,v])=>$(k).value=v);
+  updateValues();
+}
+function toggleDemo(){
+  if(demoTimer){clearInterval(demoTimer);demoTimer=null;$('demoBtn').textContent='▶ Демонстрация';return;}
+  $('demoBtn').textContent='■ Остановить';
+  const seq=['base','traffic','corrosion','repair']; demoPhase=0;
+  setScenario(seq[demoPhase]);
+  demoTimer=setInterval(()=>{demoPhase=(demoPhase+1)%seq.length; setScenario(seq[demoPhase]);},2200);
+}
+inputs.forEach(id=>$(id).addEventListener('input', updateValues));
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  btn.classList.add('active'); $('screen-'+btn.dataset.screen).classList.add('active');
+  updateValues();
+}));
+updateValues();
+</script>
+</body>
+</html>
